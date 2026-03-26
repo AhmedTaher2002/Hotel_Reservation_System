@@ -1,6 +1,5 @@
 
-using Hotel.Persistence.Data.Contexts;
-using Microsoft.EntityFrameworkCore;
+using Hotel_Reservation_System.Web.Middlewares;
 
 namespace Hotel_Reservation_System.Web
 {
@@ -11,16 +10,12 @@ namespace Hotel_Reservation_System.Web
             var builder = WebApplication.CreateBuilder(args);
 
             // Add services to the container.
-
-            builder.Services.AddControllers();
-            // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
-            builder.Services.AddEndpointsApiExplorer();
-            builder.Services.AddSwaggerGen();
-
-            builder.Services.AddDbContext<AppDbContext>(options =>
-                options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
+            DependencyInjection.AddWebServices(builder.Services, builder.Configuration);
 
             var app = builder.Build();
+
+            app.UseAuthentication();
+            app.UseAuthorization();
 
             // Configure the HTTP request pipeline.
             if (app.Environment.IsDevelopment())
@@ -30,9 +25,8 @@ namespace Hotel_Reservation_System.Web
             }
 
             app.UseHttpsRedirection();
-
-            app.UseAuthorization();
-
+            //app.UseMiddleware<GlobalErrorHandlerMiddleware>();
+            app.UseMiddleware<TransactionMiddleware>();
 
             app.MapControllers();
 
