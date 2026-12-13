@@ -361,3 +361,15 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+# Frontend
+node_modules/
+frontend/dist/
+frontend/.angular/
+
+# Local database
+*.db
+*.db-shm
+*.db-wal
+
+# Served frontend build
+backend/Hotel_Reservation_System.Web/wwwroot/
