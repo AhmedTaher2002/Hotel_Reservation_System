@@ -15,7 +15,7 @@ using System.Threading.Tasks;
 
 namespace Hotel.Services.Services
 {
-    public class FeedBackService(IGenericRepository<User> _userRepository, IGenericRepository<Feedback> _feedbackRepository, IGenericRepository<Reservation> _reservationRepository, IMapper _mapper, IAsyncQueryExecutor _executor) : IFeedBackService
+    public class FeedBackService(IGenericRepository<Feedback> _feedbackRepository, IGenericRepository<Reservation> _reservationRepository, IMapper _mapper, IAsyncQueryExecutor _executor) : IFeedBackService
     {
         public async Task<ResultT<IEnumerable<GetFeedbackResponseDto>>> GetAllFeedbackAsync(GetAllFeedbackWithPaginationDto getAllFeedbackWithPaginationDto)
         {
@@ -24,7 +24,7 @@ namespace Hotel.Services.Services
             if (expression is not null)
                 feedbackQuery = feedbackQuery.Where(expression);
             //Mapping
-            var projectedQuery = feedbackQuery.ProjectTo<GetFeedbackResponseDto>(_mapper.ConfigurationProvider);
+            var projectedQuery = feedbackQuery.OrderByDescending(f => f.CreatedAt).ProjectTo<GetFeedbackResponseDto>(_mapper.ConfigurationProvider);
             // Pagination
             var items = projectedQuery
             .Skip((getAllFeedbackWithPaginationDto.PageNumber - 1) * (getAllFeedbackWithPaginationDto.PageSize))
@@ -95,13 +95,10 @@ namespace Hotel.Services.Services
             var feedback = await _executor.FirstOrDefaultAsync(feedbackQuery);
             if (feedback == null)
                 return Result.Failure(new Error(ErrorCode.NotFound, "Feedback not found."));
-            // check if the user is staff
-            var staffQuery = _userRepository.GetById(staffId, s => s.Role);
-            var staff = await _executor.FirstOrDefaultAsync(staffQuery);
-            if(staff == null)
-                return Result.Failure(new Error(ErrorCode.Unauthorized, "Staff not found."));
-            if (staff.Role.Name != "Staff")
-                return Result.Failure(new Error(ErrorCode.Unauthorized, "Only staff can respond."));
+            // The API already answers this only for Admin and Staff, so the guard here is the one that
+            // matters for the service on its own: an empty id means nobody signed in.
+            if (staffId == Guid.Empty)
+                return Result.Failure(new Error(ErrorCode.Unauthorized, "Sign in as staff to answer a review."));
             if (string.IsNullOrWhiteSpace(dto.StaffResponse))
                 return Result.Failure(new Error(ErrorCode.InvalidData, "Staff response cannot be empty."));
             feedback.StaffResponse = dto.StaffResponse;

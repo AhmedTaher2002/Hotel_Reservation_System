@@ -1,21 +1,15 @@
-﻿using Hotel.Domin.Entities.Enums;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+using Hotel.Domin.Entities.Enums;
 
 namespace Hotel.Services.Dtos.Reservation
 {
     public class GetAllReservationsWithPaginationDto
     {
-        //Filter criteria
         public DateOnly? CheckInDate { get; set; }
-        //public DateTime CheckOutDate { get; set; }
         public ReservationStatus? Status { get; set; }
-        //public decimal TotalPrice { get; set; }
 
-        //Pagination properties
+        /// <summary>Set by the API for a guest, so a guest can only ever read their own stays.</summary>
+        public Guid? UserId { get; set; }
+
         public int PageNumber { get; set; } = 1;
         public int PageSize { get; set; } = 10;
     }

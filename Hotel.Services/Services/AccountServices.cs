@@ -1,43 +1,38 @@
-﻿using Hotel.Domain.Entities;
+using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
+using System.Text;
+using Hotel.Domain.Entities;
 using Hotel.Services.Dtos.Account;
-using Hotel.Services.Dtos.Rooms;
 using Hotel.Services.Interfaces;
 using Hotel.Services.ResultPattern;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Configuration;
 using Microsoft.IdentityModel.Tokens;
-using System;
-using System.Collections.Generic;
-using System.IdentityModel.Tokens.Jwt;
-using System.Linq;
-using System.Security.Claims;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace Hotel.Services.Services
 {
-    public class AccountServices(UserManager<AppUser> _userManager, IConfiguration _configuration) : IAccountServices
+    /// <summary>
+    /// Signing in and signing up. A password that does not match must fail here: the check is a guard
+    /// clause, not a warning, because everything downstream trusts the token this method issues.
+    /// </summary>
+    public class AccountServices(UserManager<AppUser> userManager, IConfiguration configuration) : IAccountServices
     {
+        private const string GuestRole = "Guest";
+
         public async Task<ResultT<UserResponseDto?>> LoginAsync(LoginRequestDto requestDto)
         {
-            var user = await _userManager.FindByEmailAsync(requestDto.Email);
-            if (user == null) return ResultT<UserResponseDto?>.Failure(new Error(ErrorCode.NotFound, "Email Of This User IS Not Found !!"));
-            var flag = await _userManager.CheckPasswordAsync(user, requestDto.Password);
-            if (!flag) ResultT<UserResponseDto?>.Failure(new Error(ErrorCode.NotFound, "This User IS Not Found !!"));
+            var user = await userManager.FindByEmailAsync(requestDto.Email);
+            if (user is null) return ResultT<UserResponseDto?>.Failure(new Error(ErrorCode.Unauthorized, "Email or password is not correct."));
 
-            var result = new UserResponseDto()
-            {
+            var passwordMatches = await userManager.CheckPasswordAsync(user, requestDto.Password);
+            if (!passwordMatches) return ResultT<UserResponseDto?>.Failure(new Error(ErrorCode.Unauthorized, "Email or password is not correct."));
 
-                Username = user.UserName,
-                Email = user.Email,
-                Token = await GenerateTokenAsync(user)
-            };
-            return ResultT<UserResponseDto?>.Success(result);
+            return ResultT<UserResponseDto?>.Success(await BuildResponseAsync(user));
         }
 
         public async Task<ResultT<UserResponseDto?>> RegisterAsync(RegisterRequestDto requestDto)
         {
-            var user = new AppUser()
+            var user = new AppUser
             {
                 FirstName = requestDto.FirstName,
                 LastName = requestDto.LastName,
@@ -46,45 +41,45 @@ namespace Hotel.Services.Services
                 PhoneNumber = requestDto.PhoneNumber,
             };
 
+            var created = await userManager.CreateAsync(user, requestDto.Password);
+            if (!created.Succeeded)
+                return ResultT<UserResponseDto?>.Failure(new Error(ErrorCode.InvalidData,
+                    string.Join(" ", created.Errors.Select(e => e.Description))));
 
-            var identityResult = await _userManager.CreateAsync(user, requestDto.Password);
-            if (!identityResult.Succeeded) return ResultT<UserResponseDto?>.Failure(new Error(ErrorCode.BadRequest, "Invalid Operation when Create New User !!"));
+            await userManager.AddToRoleAsync(user, GuestRole);
 
-            var result = new UserResponseDto()
-            {
-                Username = user.UserName,
-                Email = user.Email,
-                Token =  await GenerateTokenAsync(user)
-            };
-            return ResultT<UserResponseDto?>.Success(result);
+            return ResultT<UserResponseDto?>.Success(await BuildResponseAsync(user));
         }
 
-
-
-        private async Task<string> GenerateTokenAsync(AppUser user)
+        private async Task<UserResponseDto> BuildResponseAsync(AppUser user)
         {
-            var myClaims = new List<Claim>
+            var roles = await userManager.GetRolesAsync(user);
+            return new UserResponseDto
             {
-                new Claim(ClaimTypes.GivenName,user.UserName),
-                new Claim(ClaimTypes.Email,user.Email),
-
+                Username = user.UserName!,
+                Email = user.Email!,
+                Role = roles.FirstOrDefault(),
+                Token = GenerateToken(user, roles)
             };
+        }
 
-            var roles = await _userManager.GetRolesAsync(user);
-            foreach (var role in roles)
+        private string GenerateToken(AppUser user, IEnumerable<string> roles)
+        {
+            var claims = new List<Claim>
             {
-                myClaims.Add(new Claim(ClaimTypes.Role, role));
-            }
+                new(ClaimTypes.NameIdentifier, user.Id.ToString()),
+                new(ClaimTypes.GivenName, user.UserName!),
+                new(ClaimTypes.Email, user.Email!),
+            };
+            claims.AddRange(roles.Select(role => new Claim(ClaimTypes.Role, role)));
 
-            var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_configuration["Jwt:Key"]));
-
-            JwtSecurityToken token = new JwtSecurityToken(
-                issuer: _configuration["Jwt:Issuer"],
-                audience: _configuration["Jwt:Audience"],
-                claims: myClaims,
-                expires: DateTime.UtcNow.AddDays(_configuration.GetValue<double>("Jwt:ExpirationDays")),
-                signingCredentials: new SigningCredentials(key, SecurityAlgorithms.HmacSha256)
-                );
+            var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(configuration["Jwt:Key"]!));
+            var token = new JwtSecurityToken(
+                issuer: configuration["Jwt:Issuer"],
+                audience: configuration["Jwt:Audience"],
+                claims: claims,
+                expires: DateTime.UtcNow.AddDays(configuration.GetValue("Jwt:ExpirationDays", 2)),
+                signingCredentials: new SigningCredentials(key, SecurityAlgorithms.HmacSha256));
 
             return new JwtSecurityTokenHandler().WriteToken(token);
         }

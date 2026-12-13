@@ -22,7 +22,7 @@ namespace Hotel.Services.Rooms
             var query = _repository.GetAll();
             var expression = ExpressionBuilder.BuildFilterExpression<Room, GetAllRoomsWithPaginationDto>(dto);
             if (expression != null) query = query.Where(expression);
-            var projectedQuery = query.ProjectTo<GetRoomResponseDto>(_mapper.ConfigurationProvider);
+            var projectedQuery = query.OrderBy(r => r.RoomNumber).ProjectTo<GetRoomResponseDto>(_mapper.ConfigurationProvider);
 
             var items =  projectedQuery
                 .Skip((dto.PageNumber - 1) * dto.PageSize)
@@ -35,7 +35,7 @@ namespace Hotel.Services.Rooms
             var data = _repository.GetById(id);
             var items = data.ProjectTo<GetRoomResponseDto>(_mapper.ConfigurationProvider);
             var result = await _executor.FirstOrDefaultAsync(items);
-            if (result == null) return ResultT<GetRoomResponseDto>.Failure(new Error(ErrorCode.NotFound, "Room IS Not Found !!")); 
+            if (result == null) return ResultT<GetRoomResponseDto>.Failure(new Error(ErrorCode.NotFound, "Room not found.")); 
             return ResultT<GetRoomResponseDto>.Success(result);
         }
         public async Task<Result> AddRoomAsync(AddRoomDto dto)
@@ -50,7 +50,7 @@ namespace Hotel.Services.Rooms
         public async Task<Result> UpdateRoomAsync(Guid id, UpdateRoomDto updateRoomDto)
         {
             var data = await GetRoomByIdAsync(id);
-            if (!data.IsSuccess) return ResultT<GetRoomResponseDto>.Failure(new Error(ErrorCode.NotFound, "Room IS Not Found !!"));
+            if (!data.IsSuccess) return ResultT<GetRoomResponseDto>.Failure(new Error(ErrorCode.NotFound, "Room not found."));
 
             if (updateRoomDto.RoomNumber.HasValue)
             {
@@ -81,7 +81,7 @@ namespace Hotel.Services.Rooms
         public async Task<Result> DeleteRoomAsync(Guid id)
         {
             var data = await GetRoomByIdAsync(id);
-            if (!data.IsSuccess) return ResultT<GetRoomResponseDto>.Failure(new Error(ErrorCode.NotFound, "Room IS Not Found !!"));
+            if (!data.IsSuccess) return ResultT<GetRoomResponseDto>.Failure(new Error(ErrorCode.NotFound, "Room not found."));
 
             _repository.SoftDelete(id);
             return Result.Success();
@@ -90,7 +90,7 @@ namespace Hotel.Services.Rooms
         public async Task<Result> CheckRoomAvailableAsync(Guid id, DateOnly? CheckInDate, DateOnly? CheckoutDate,int? stayDays)
         {
             var data = await GetRoomByIdAsync(id);
-            if (!data.IsSuccess) return ResultT<GetRoomResponseDto>.Failure(new Error(ErrorCode.NotFound, "Room IS Not Found !!"));
+            if (!data.IsSuccess) return ResultT<GetRoomResponseDto>.Failure(new Error(ErrorCode.NotFound, "Room not found."));
 
             // If check-in date is not provided, use today's date as the default check-in date.
             // If stay days is not provided, use 3 days as the default stay duration.

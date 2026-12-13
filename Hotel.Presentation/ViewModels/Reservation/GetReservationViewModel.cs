@@ -1,10 +1,3 @@
-﻿using Hotel.Domin.Entities.Enums;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-
 namespace Hotel.Presentation.ViewModels.Reservation
 {
     public class GetReservationViewModel
@@ -12,9 +5,11 @@ namespace Hotel.Presentation.ViewModels.Reservation
         public Guid Id { get; set; }
         public DateOnly CheckInDate { get; set; }
         public DateOnly CheckOutDate { get; set; }
-        public string Status { get; set; }
-        public Decimal TotalPrice { get; set; }
+        public string Status { get; set; } = null!;
+        public decimal TotalPrice { get; set; }
         public List<Guid> RoomIds { get; set; } = new();
+        public List<int> RoomNumbers { get; set; } = new();
         public Guid UserId { get; set; }
+        public string? GuestName { get; set; }
     }
 }

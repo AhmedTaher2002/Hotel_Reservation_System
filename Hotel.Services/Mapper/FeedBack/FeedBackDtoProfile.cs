@@ -1,12 +1,6 @@
-﻿using AutoMapper;
+using AutoMapper;
 using Hotel.Domain.Entities;
-using Hotel.Services.Dtos.Facility;
 using Hotel.Services.Dtos.FeedBack;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace Hotel.Services.Mapper.FeedBack
 {
@@ -15,7 +9,9 @@ namespace Hotel.Services.Mapper.FeedBack
         public FeedBackDtoProfile()
         {
             CreateMap<AddFeedBackDto, Feedback>();
-            CreateMap<Feedback, GetFeedbackResponseDto>();
+            CreateMap<Feedback, GetFeedbackResponseDto>()
+                .ForMember(dest => dest.GuestName, opt => opt.MapFrom(src => src.User.FirstName + " " + src.User.LastName))
+                .ForMember(dest => dest.RoomNumber, opt => opt.MapFrom(src => src.Room.RoomNumber));
         }
     }
 }

@@ -1,8 +1,6 @@
-﻿using AutoMapper;
+using AutoMapper;
 using Hotel.Domain.Entities;
 using Hotel.Services.Dtos.Reservation;
-using System.Reflection;
-using System.Security;
 
 namespace Hotel.Services.Mapper.Reservations
 {
@@ -11,23 +9,18 @@ namespace Hotel.Services.Mapper.Reservations
         public ReservationDtoProfile()
         {
             CreateMap<Reservation, GetByIdReservationDTO>()
-                .ForMember(des => des.Id, opt => opt.MapFrom(src => src.Id))
-                .ForMember(des => des.Status, opt => opt.MapFrom(src => src.Status))
-                .ForMember(des => des.CheckInDate, opt => opt.MapFrom(src => src.CheckInDate))
-                .ForMember(des => des.CheckOutDate, opt => opt.MapFrom(src => src.CheckOutDate))
-                .ForMember(des => des.UserId, opt => opt.MapFrom(src => src.UserId))
-                .ForMember(des => des.RoomIds, opt => opt.MapFrom(scr => scr.ReservationRooms.Select(r => r.RoomId)));
+                .ForMember(dest => dest.RoomIds, opt => opt.MapFrom(src => src.ReservationRooms.Select(r => r.RoomId)))
+                .ForMember(dest => dest.RoomNumbers, opt => opt.MapFrom(src => src.ReservationRooms.Select(r => r.Room.RoomNumber)))
+                .ForMember(dest => dest.GuestName, opt => opt.MapFrom(src => src.User.FirstName + " " + src.User.LastName));
 
             CreateMap<Reservation, GetReservationsResponseDto>()
-                .ForMember(dest => dest.CheckInDate, opt => opt.MapFrom(src => src.CheckInDate))
-                .ForMember(dest => dest.CheckOutDate, opt => opt.MapFrom(src => src.CheckOutDate))
-                .ForMember(dest => dest.Status, opt => opt.MapFrom(src => src.Status))
-                .ForMember(dest => dest.UserId, opt => opt.MapFrom(src => src.UserId))
-                .ForMember(des => des.RoomIds, opt => opt.MapFrom(scr => scr.ReservationRooms.Select(r => r.RoomId)));
+                .ForMember(dest => dest.RoomIds, opt => opt.MapFrom(src => src.ReservationRooms.Select(r => r.RoomId)))
+                .ForMember(dest => dest.RoomNumbers, opt => opt.MapFrom(src => src.ReservationRooms.Select(r => r.Room.RoomNumber)))
+                .ForMember(dest => dest.GuestName, opt => opt.MapFrom(src => src.User.FirstName + " " + src.User.LastName));
 
             CreateMap<AddReservationDto, Reservation>()
-                .ForMember(des => des.Status, opt => opt.MapFrom(src => src.Status))
-                .ForMember(dest => dest.ReservationRooms,opt => opt.MapFrom(src =>src.RoomIds.Select(roomID =>new ReservationRoom { RoomId = roomID, NumberOfNights=src.StayDays}).ToList()));
+                .ForMember(dest => dest.ReservationRooms,
+                    opt => opt.MapFrom(src => src.RoomIds.Select(roomId => new ReservationRoom { RoomId = roomId, NumberOfNights = src.StayDays }).ToList()));
         }
     }
 }

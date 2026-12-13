@@ -18,7 +18,7 @@ namespace Hotel.Services.Services
             var query = _facilityRepository.GetAll();
             var expression = ExpressionBuilder.BuildFilterExpression<Facility, GetAllFacilitiesWithPaginationDto>(dto);
             if (expression != null) query = query.Where(expression);
-            var data = query.ProjectTo<GetFacilityResponseDto>(_mapper.ConfigurationProvider);
+            var data = query.OrderBy(f => f.Name).ProjectTo<GetFacilityResponseDto>(_mapper.ConfigurationProvider);
             var items = data.Skip((dto.PageNumber - 1) * dto.PageSize).Take(dto.PageSize);
             var result = await _executor.ToListAsync(items);
             if (data == null) return ResultT<IEnumerable<GetFacilityResponseDto>>.Failure(new Error(ErrorCode.NotFound, "No facilities found"));

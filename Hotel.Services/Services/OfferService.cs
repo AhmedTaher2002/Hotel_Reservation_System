@@ -24,7 +24,7 @@ namespace Hotel.Services.Services
             if (expression is not null)
                 query = query.Where(expression);
 
-            var data = query.ProjectTo<GetOfferResponseDto>(_mapper.ConfigurationProvider);
+            var data = query.OrderBy(o => o.StartDate).ProjectTo<GetOfferResponseDto>(_mapper.ConfigurationProvider);
 
             var items = data.Skip((dto.PageNumber - 1) * dto.PageSize).Take(dto.PageSize);
 

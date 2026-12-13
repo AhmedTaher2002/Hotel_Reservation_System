@@ -1,16 +1,14 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-
 namespace Hotel.Presentation.ViewModels.Rooms
 {
     public class GetRoomViewModel
     {
+        public Guid Id { get; set; }
         public int RoomNumber { get; set; }
         public decimal PricePerNight { get; set; }
-        //public bool IsAvailable { get; set; }
-        public string Description { get; set; }
+        public string? Description { get; set; }
+        public Guid RoomTypeId { get; set; }
+        public string? RoomTypeName { get; set; }
+        public IEnumerable<string> Facilities { get; set; } = [];
+        public string? ImageUrl { get; set; }
     }
 }

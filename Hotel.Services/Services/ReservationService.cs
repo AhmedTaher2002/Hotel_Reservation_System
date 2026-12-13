@@ -20,7 +20,7 @@ namespace Hotel.Services.Rooms
             var query = _reservationRepository.GetAll();
             var expression = ExpressionBuilder.BuildFilterExpression<Reservation, GetAllReservationsWithPaginationDto>(dto);
             if (expression != null) query = query.Where(expression);     
-            var projectedQuery = query.ProjectTo<GetReservationsResponseDto>(_mapper.ConfigurationProvider);
+            var projectedQuery = query.OrderByDescending(r => r.CheckInDate).ProjectTo<GetReservationsResponseDto>(_mapper.ConfigurationProvider);
 
             var items = projectedQuery
                 .Skip((dto.PageNumber - 1) * dto.PageSize)
